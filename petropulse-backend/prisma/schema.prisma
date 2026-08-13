@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Station {
+  id           String   @id @default(cuid())
+  name         String
+  address      String
+  latitude     Float
+  longitude    Float
+  contact      String?
+  openingHours String?
+  lastUpdated  DateTime @default(now()) @updatedAt
+  
+  operatorId   String?
+  operator     Operator? @relation(fields: [operatorId], references: [id])
+  prices       Price?
+  availability Availability?
+  priceHistory PriceHistory[]
+  priceRequests PriceRequest[]
+}
+
+model Price {
+  id         String   @id @default(cuid())
+  stationId  String   @unique
+  station    Station  @relation(fields: [stationId], references: [id])
+  PMS        Float?
+  AGO        Float?
+  DPK        Float?
+  updatedAt  DateTime @default(now()) @updatedAt
+}
+
+model Availability {
+  id         String   @id @default(cuid())
+  stationId  String   @unique
+  station    Station  @relation(fields: [stationId], references: [id])
+  PMS        Boolean  @default(true)
+  AGO        Boolean  @default(true)
+  DPK        Boolean  @default(true)
+  updatedAt  DateTime @default(now()) @updatedAt
+}
+
+model PriceHistory {
+  id         String   @id @default(cuid())
+  stationId  String
+  station    Station  @relation(fields: [stationId], references: [id])
+  fuelType   String
+  oldPrice   Float?
+  newPrice   Float?
+  changedAt  DateTime @default(now())
+}
+
+model Operator {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      String   @default("operator") // "operator" or "admin"
+  createdAt DateTime @default(now())
+  stations  Station[]
+  priceRequests PriceRequest[]
+}
+
+model PriceRequest {
+  id         String   @id @default(cuid())
+  stationId  String
+  station    Station  @relation(fields: [stationId], references: [id])
+  operatorId String
+  operator   Operator @relation(fields: [operatorId], references: [id])
+  type       String   // "price" or "availability"
+  data       Json     // { PMS: ..., AGO: ..., DPK: ... }
+  status     String   @default("pending") // "pending", "approved", "rejected"
+  createdAt  DateTime @default(now())
+  reviewedAt DateTime?
+  reviewedBy String?
+  note       String?
+}

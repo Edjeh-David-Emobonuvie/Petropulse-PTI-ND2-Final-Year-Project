@@ -1,0 +1,2921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PetroPulse - Smart Fuel Price & Station Finder</title>
+    
+    <!-- Google Fonts - Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        /* ============================================
+           CSS VARIABLES & RESET
+           ============================================ */
+        :root {
+            --primary: #0b3b5c;
+            --secondary: #1d6f8f;
+            --accent: #f5a623;
+            --success: #27ae60;
+            --danger: #e74c3c;
+            --background: #f4f7fc;
+            --card: #ffffff;
+            --text: #1a2634;
+            --text-light: #6b7c93;
+            --border: #e1e8f0;
+            --shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            --shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.12);
+            --radius: 12px;
+            --radius-sm: 8px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--background);
+            color: var(--text);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* ============================================
+           HEADER
+           ============================================ */
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 1rem 1.5rem;
+            box-shadow: var(--shadow-lg);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .logo i {
+            color: var(--accent);
+            font-size: 1.75rem;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .fuel-selector {
+            display: flex;
+            gap: 0.5rem;
+            background: rgba(255, 255, 255, 0.15);
+            padding: 0.35rem;
+            border-radius: var(--radius-sm);
+            backdrop-filter: blur(10px);
+        }
+
+        .fuel-btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            background: transparent;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.875rem;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .fuel-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .fuel-btn.active {
+            background: var(--accent);
+            color: var(--primary);
+        }
+
+        .location-btn {
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 0.6rem 1rem;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.875rem;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-family: inherit;
+        }
+
+        .location-btn:hover {
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        .location-btn.loading {
+            opacity: 0.7;
+            pointer-events: none;
+        }
+
+        /* ============================================
+           FILTERS BAR
+           ============================================ */
+        .filters-bar {
+            background: var(--card);
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border);
+            box-shadow: var(--shadow);
+        }
+
+        .filters-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 250px;
+            position: relative;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 0.75rem 1rem 0.75rem 2.75rem;
+            border: 2px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 0.95rem;
+            font-family: inherit;
+            transition: all 0.3s ease;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: var(--secondary);
+            box-shadow: 0 0 0 3px rgba(29, 111, 143, 0.1);
+        }
+
+        .search-box i {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-light);
+        }
+
+        .sort-select {
+            padding: 0.75rem 1rem;
+            border: 2px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 0.95rem;
+            font-family: inherit;
+            background: white;
+            cursor: pointer;
+            min-width: 180px;
+        }
+
+        .sort-select:focus {
+            outline: none;
+            border-color: var(--secondary);
+        }
+
+        .radius-control {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .radius-control label {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-light);
+            white-space: nowrap;
+        }
+
+        .radius-control input {
+            width: 80px;
+            padding: 0.75rem;
+            border: 2px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 0.95rem;
+            font-family: inherit;
+            text-align: center;
+        }
+
+        /* ============================================
+           MAIN CONTENT
+           ============================================ */
+        .main-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1.5rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            min-height: calc(100vh - 200px);
+        }
+
+        /* ============================================
+           STATION LIST
+           ============================================ */
+        .station-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            max-height: calc(100vh - 250px);
+            overflow-y: auto;
+            padding-right: 0.5rem;
+        }
+
+        .station-list::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .station-list::-webkit-scrollbar-track {
+            background: var(--background);
+            border-radius: 4px;
+        }
+
+        .station-list::-webkit-scrollbar-thumb {
+            background: var(--secondary);
+            border-radius: 4px;
+        }
+
+        .station-card {
+            background: var(--card);
+            border-radius: var(--radius);
+            padding: 1.25rem;
+            box-shadow: var(--shadow);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .station-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .station-card.active {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(245, 166, 35, 0.1);
+        }
+
+        .station-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 0.75rem;
+        }
+
+        .station-name {
+            font-size: 1.125rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 0.25rem;
+        }
+
+        .station-address {
+            font-size: 0.875rem;
+            color: var(--text-light);
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .distance-badge {
+            background: var(--secondary);
+            color: white;
+            padding: 0.4rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .station-prices {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.75rem;
+            margin: 1rem 0;
+        }
+
+        .price-item {
+            background: var(--background);
+            padding: 0.75rem;
+            border-radius: var(--radius-sm);
+            text-align: center;
+        }
+
+        .price-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.25rem;
+        }
+
+        .price-value {
+            font-size: 1.125rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .availability-status {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-top: 0.75rem;
+        }
+
+        .status-badge {
+            padding: 0.35rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .status-badge.in-stock {
+            background: rgba(39, 174, 96, 0.1);
+            color: var(--success);
+        }
+
+        .status-badge.out-of-stock {
+            background: rgba(231, 76, 60, 0.1);
+            color: var(--danger);
+        }
+
+        .station-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .btn {
+            flex: 1;
+            padding: 0.6rem 1rem;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            font-family: inherit;
+        }
+
+        .btn-primary {
+            background: var(--secondary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary);
+        }
+
+        .btn-accent {
+            background: var(--accent);
+            color: var(--primary);
+        }
+
+        .btn-accent:hover {
+            background: #e09620;
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--secondary);
+            border: 2px solid var(--secondary);
+        }
+
+        .btn-outline:hover {
+            background: var(--secondary);
+            color: white;
+        }
+
+        /* ============================================
+           MAP CONTAINER
+           ============================================ */
+        .map-container {
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            position: sticky;
+            top: 100px;
+            height: calc(100vh - 250px);
+            min-height: 500px;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* ============================================
+           MODAL
+           ============================================ */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            backdrop-filter: blur(4px);
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--card);
+            border-radius: var(--radius);
+            max-width: 600px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-lg);
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 1.5rem;
+            border-radius: var(--radius) var(--radius) 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+        }
+
+        .modal-header h2 {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .modal-close {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            transition: all 0.3s ease;
+        }
+
+        .modal-close:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        .modal-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-section h3 {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .info-row {
+            display: flex;
+            align-items: start;
+            gap: 0.75rem;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-row i {
+            color: var(--secondary);
+            margin-top: 0.2rem;
+        }
+
+        .info-row-content {
+            flex: 1;
+        }
+
+        .info-row-label {
+            font-size: 0.75rem;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+        }
+
+        .info-row-value {
+            font-size: 0.95rem;
+            color: var(--text);
+            margin-top: 0.25rem;
+        }
+
+        .modal-prices {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+        }
+
+        .modal-price-card {
+            background: var(--background);
+            padding: 1rem;
+            border-radius: var(--radius-sm);
+            text-align: center;
+        }
+
+        .modal-price-label {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-light);
+            margin-bottom: 0.5rem;
+        }
+
+        .modal-price-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .modal-availability {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .modal-availability-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem;
+            background: var(--background);
+            border-radius: var(--radius-sm);
+        }
+
+        .modal-availability-label {
+            font-weight: 600;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 0.75rem;
+            margin-top: 1.5rem;
+        }
+
+        .modal-actions .btn {
+            flex: 1;
+        }
+
+        /* ============================================
+           STATION MANAGEMENT
+           ============================================ */
+        .management-section {
+            background: var(--card);
+            border-radius: var(--radius);
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            margin-top: 1.5rem;
+        }
+
+        .management-section h2 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .management-tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .management-tab {
+            padding: 0.75rem 1.25rem;
+            background: transparent;
+            border: none;
+            color: var(--text-light);
+            font-weight: 600;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .management-tab.active {
+            color: var(--secondary);
+            border-bottom-color: var(--secondary);
+        }
+
+        .management-tab:hover {
+            color: var(--secondary);
+        }
+
+        .management-content {
+            display: none;
+        }
+
+        .management-content.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 0.5rem;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: 0.95rem;
+            font-family: inherit;
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--secondary);
+            box-shadow: 0 0 0 3px rgba(29, 111, 143, 0.1);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .toggle-group {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem;
+            background: var(--background);
+            border-radius: var(--radius-sm);
+            margin-bottom: 1rem;
+        }
+
+        .toggle-label {
+            font-weight: 600;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 50px;
+            height: 26px;
+            background: var(--border);
+            border-radius: 13px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .toggle-switch.active {
+            background: var(--success);
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 22px;
+            height: 22px;
+            background: white;
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .toggle-switch.active::after {
+            left: 26px;
+        }
+
+        /* ============================================
+           FOOTER
+           ============================================ */
+        .footer {
+            background: var(--primary);
+            color: white;
+            padding: 2rem 1.5rem;
+            margin-top: 3rem;
+            text-align: center;
+        }
+
+        .footer-content {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .footer p {
+            opacity: 0.9;
+            font-size: 0.875rem;
+        }
+
+        .footer-icons {
+            display: flex;
+            justify-content: center;
+            gap: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        .footer-icons a {
+            color: white;
+            font-size: 1.25rem;
+            opacity: 0.8;
+            transition: all 0.3s ease;
+        }
+
+        .footer-icons a:hover {
+            opacity: 1;
+            transform: translateY(-2px);
+        }
+
+        /* ============================================
+           LOADING & EMPTY STATES
+           ============================================ */
+        .loading-spinner {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 3rem;
+            color: var(--text-light);
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid var(--border);
+            border-top-color: var(--secondary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 1rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: var(--text-light);
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        .empty-state h3 {
+            font-size: 1.25rem;
+            margin-bottom: 0.5rem;
+            color: var(--text);
+        }
+
+        /* ============================================
+           INITIAL LOADING SCREEN
+           ============================================ */
+        .loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            transition: opacity 0.5s ease, visibility 0.5s ease;
+        }
+
+        .loading-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .loading-logo {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+            animation: fadeInUp 0.8s ease;
+        }
+
+        .loading-logo i {
+            font-size: 4rem;
+            color: var(--accent);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .loading-logo h1 {
+            color: white;
+            font-size: 2.5rem;
+            font-weight: 800;
+            letter-spacing: -1px;
+        }
+
+        .loading-spinner-large {
+            width: 60px;
+            height: 60px;
+            border: 5px solid rgba(255, 255, 255, 0.2);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-top: 1rem;
+        }
+
+        .loading-text {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 1rem;
+            margin-top: 1.5rem;
+            animation: fadeInUp 0.8s ease 0.3s both;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            50% {
+                transform: scale(1.1);
+                opacity: 0.8;
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ============================================
+           SKELETON LOADERS
+           ============================================ */
+        .skeleton-card {
+            background: var(--card);
+            border-radius: var(--radius);
+            padding: 1.25rem;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+
+        .skeleton {
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+            border-radius: 4px;
+        }
+
+        @keyframes shimmer {
+            0% {
+                background-position: 200% 0;
+            }
+            100% {
+                background-position: -200% 0;
+            }
+        }
+
+        .skeleton-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+
+        .skeleton-title {
+            height: 24px;
+            width: 60%;
+            margin-bottom: 0.5rem;
+        }
+
+        .skeleton-text {
+            height: 16px;
+            width: 80%;
+        }
+
+        .skeleton-badge {
+            height: 32px;
+            width: 100px;
+            border-radius: 20px;
+        }
+
+        .skeleton-prices {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.75rem;
+            margin: 1rem 0;
+        }
+
+        .skeleton-price {
+            height: 60px;
+            border-radius: var(--radius-sm);
+        }
+
+        .skeleton-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .skeleton-button {
+            height: 40px;
+            flex: 1;
+            border-radius: var(--radius-sm);
+        }
+
+        /* ============================================
+           MAP LOADING OVERLAY
+           ============================================ */
+        .map-loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            border-radius: var(--radius);
+        }
+
+        .map-loading-overlay.hidden {
+            display: none;
+        }
+
+        .map-loading-overlay .spinner {
+            width: 40px;
+            height: 40px;
+            border-width: 3px;
+        }
+
+        .map-loading-text {
+            margin-top: 1rem;
+            color: var(--text-light);
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        /* ============================================
+           BUTTON LOADING STATES
+           ============================================ */
+        .btn.loading {
+            position: relative;
+            color: transparent !important;
+            pointer-events: none;
+        }
+
+        .btn.loading::after {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            top: 50%;
+            left: 50%;
+            margin-left: -10px;
+            margin-top: -10px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        .btn-outline.loading::after {
+            border-color: rgba(29, 111, 143, 0.3);
+            border-top-color: var(--secondary);
+        }
+
+        /* ============================================
+           TOAST NOTIFICATIONS
+           ============================================ */
+        .toast-container {
+            position: fixed;
+            top: 100px;
+            right: 1.5rem;
+            z-index: 3000;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .toast {
+            background: var(--card);
+            padding: 1rem 1.25rem;
+            border-radius: var(--radius-sm);
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            min-width: 300px;
+            animation: slideInRight 0.3s ease;
+            border-left: 4px solid var(--secondary);
+        }
+
+        .toast.success {
+            border-left-color: var(--success);
+        }
+
+        .toast.error {
+            border-left-color: var(--danger);
+        }
+
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(100px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        /* ============================================
+           RESPONSIVE DESIGN
+           ============================================ */
+        @media (max-width: 968px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .map-container {
+                position: relative;
+                top: 0;
+                height: 400px;
+                order: -1;
+            }
+
+            .station-list {
+                max-height: none;
+            }
+
+            .header-content {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .header-controls {
+                justify-content: center;
+            }
+
+            .filters-content {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .search-box {
+                min-width: 100%;
+            }
+
+            .modal-prices {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header {
+                padding: 1rem;
+            }
+
+            .logo {
+                font-size: 1.25rem;
+            }
+
+            .fuel-btn {
+                padding: 0.4rem 0.75rem;
+                font-size: 0.8rem;
+            }
+
+            .station-prices {
+                grid-template-columns: 1fr;
+            }
+
+            .modal-actions {
+                flex-direction: column;
+            }
+        }
+
+        /* ============================================
+           LEAFLET POPUP CUSTOM STYLES
+           ============================================ */
+        .leaflet-popup-content-wrapper {
+            border-radius: var(--radius-sm);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .leaflet-popup-content {
+            margin: 1rem;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .popup-station-name {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .popup-price {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.35rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .popup-price:last-child {
+            border-bottom: none;
+        }
+
+        /* ============================================
+           ACCESSIBILITY
+           ============================================ */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border-width: 0;
+        }
+
+        *:focus-visible {
+            outline: 3px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        /* High contrast mode support */
+        @media (prefers-contrast: high) {
+            :root {
+                --border: #000000;
+                --text-light: #000000;
+            }
+        }
+
+        /* ============================================
+           LOGIN FORM (My Station tab)
+           ============================================ */
+        .login-form {
+            max-width: 420px;
+            margin: 0 auto;
+        }
+
+        .login-form h3 {
+            margin-bottom: 0.5rem;
+        }
+
+        .login-hint {
+            color: var(--text-light);
+            margin-bottom: 1.25rem;
+            font-size: 0.9rem;
+        }
+
+        .login-error {
+            color: var(--danger);
+            margin-top: 0.75rem;
+            font-size: 0.875rem;
+            min-height: 1.2em;
+        }
+
+        .logged-in-panel {
+            padding: 1rem 0;
+        }
+
+        .logged-in-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.25rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logged-in-text {
+            margin: 0;
+        }
+
+        .btn-sm {
+            padding: 0.4rem 0.75rem;
+            font-size: 0.8rem;
+        }
+
+        .btn-accent {
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            padding: 0.6rem 1.2rem;
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 1rem;
+        }
+
+        .btn-accent:hover {
+            opacity: 0.9;
+        }
+
+        .auth-toggle {
+            display: flex;
+            gap: 0;
+            margin-bottom: 1.25rem;
+            max-width: 420px;
+            margin-left: auto;
+            margin-right: auto;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+        }
+
+        .auth-toggle-btn {
+            flex: 1;
+            padding: 0.6rem;
+            border: none;
+            background: #fff;
+            color: var(--text-light);
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        .auth-toggle-btn.active {
+            background: var(--primary);
+            color: #fff;
+        }
+
+        .section-subtitle {
+            font-size: 0.95rem;
+            font-weight: 600;
+            margin: 1.25rem 0 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .my-stations-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .my-station-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--background);
+            border-radius: var(--radius-sm);
+            padding: 0.75rem 1rem;
+        }
+
+        .my-station-card .station-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .my-station-card .station-name {
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .my-station-card .station-addr {
+            font-size: 0.78rem;
+            color: var(--text-light);
+        }
+
+        .add-station-form {
+            max-width: 420px;
+            margin: 1rem auto 0;
+            text-align: left;
+        }
+
+        .add-station-form h4 {
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <!-- Initial Loading Screen -->
+    <div class="loading-screen" id="loadingScreen">
+        <div class="loading-logo">
+            <i class="fas fa-gas-pump"></i>
+            <h1>PetroPulse</h1>
+            <div class="loading-spinner-large"></div>
+        </div>
+        <p class="loading-text">Loading nearby stations...</p>
+    </div>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <i class="fas fa-gas-pump"></i>
+                <span>PetroPulse</span>
+            </div>
+            <div class="header-controls">
+                <div class="fuel-selector" role="group" aria-label="Fuel type selector">
+                    <button class="fuel-btn active" data-fuel="all">All</button>
+                    <button class="fuel-btn" data-fuel="PMS">PMS</button>
+                    <button class="fuel-btn" data-fuel="AGO">AGO</button>
+                    <button class="fuel-btn" data-fuel="DPK">DPK</button>
+                </div>
+                <button class="location-btn" id="locationBtn" aria-label="Get current location">
+                    <i class="fas fa-location-crosshairs"></i>
+                    <span>My Location</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Filters Bar -->
+    <div class="filters-bar">
+        <div class="filters-content">
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" id="searchInput" placeholder="Search stations by name or location..." aria-label="Search stations">
+            </div>
+            <select class="sort-select" id="sortSelect" aria-label="Sort stations">
+                <option value="distance">Sort by Distance</option>
+                <option value="price-asc">Price: Low to High</option>
+                <option value="price-desc">Price: High to Low</option>
+                <option value="name">Name: A to Z</option>
+            </select>
+            <div class="radius-control">
+                <label for="radiusInput">Radius (km):</label>
+                <input type="number" id="radiusInput" value="10" min="1" max="50" aria-label="Search radius in kilometers">
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Station List -->
+        <div class="station-list" id="stationList">
+            <!-- Stations will be dynamically inserted here -->
+        </div>
+
+        <!-- Map -->
+        <div class="map-container">
+            <div id="map"></div>
+            <div class="map-loading-overlay" id="mapLoadingOverlay">
+                <div class="spinner"></div>
+                <p class="map-loading-text">Loading map...</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Station Management Section -->
+    <div class="management-section">
+        <h2><i class="fas fa-cog"></i> Station Management</h2>
+        <div class="management-tabs">
+            <button class="management-tab active" data-tab="update">Update Prices</button>
+            <button class="management-tab" data-tab="availability">Manage Availability</button>
+            <button class="management-tab" data-tab="mystation">My Station</button>
+        </div>
+
+        <!-- Update Prices Tab -->
+        <div class="management-content active" id="updateTab">
+            <form id="priceUpdateForm">
+                <div class="form-group">
+                    <label for="stationSelect">Select Station</label>
+                    <select id="stationSelect" required>
+                        <option value="">Choose a station...</option>
+                    </select>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="pmsPrice">PMS Price (₦)</label>
+                        <input type="number" id="pmsPrice" min="0" step="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="agoPrice">AGO Price (₦)</label>
+                        <input type="number" id="agoPrice" min="0" step="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="dpkPrice">DPK Price (₦)</label>
+                        <input type="number" id="dpkPrice" min="0" step="1" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save"></i> Update Prices
+                </button>
+            </form>
+        </div>
+
+        <!-- Availability Tab -->
+        <div class="management-content" id="availabilityTab">
+            <form id="availabilityForm">
+                <div class="form-group">
+                    <label for="availabilityStation">Select Station</label>
+                    <select id="availabilityStation" required>
+                        <option value="">Choose a station...</option>
+                    </select>
+                </div>
+                <div class="toggle-group">
+                    <span class="toggle-label">PMS Availability</span>
+                    <div class="toggle-switch" id="pmsToggle" role="switch" aria-checked="false" tabindex="0"></div>
+                </div>
+                <div class="toggle-group">
+                    <span class="toggle-label">AGO Availability</span>
+                    <div class="toggle-switch" id="agoToggle" role="switch" aria-checked="false" tabindex="0"></div>
+                </div>
+                <div class="toggle-group">
+                    <span class="toggle-label">DPK Availability</span>
+                    <div class="toggle-switch" id="dpkToggle" role="switch" aria-checked="false" tabindex="0"></div>
+                </div>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-check"></i> Update Availability
+                </button>
+            </form>
+        </div>
+
+        <!-- My Station Tab -->
+        <div class="management-content" id="mystationTab">
+            <div id="myStationInfo">
+                <!-- Auth forms (login/signup) -->
+                <div id="authSection">
+                    <div id="authToggle" class="auth-toggle">
+                        <button type="button" class="auth-toggle-btn active" id="showLoginBtn">Log In</button>
+                        <button type="button" class="auth-toggle-btn" id="showSignupBtn">Sign Up</button>
+                    </div>
+
+                    <form id="loginForm" class="login-form">
+                        <h3><i class="fas fa-user-shield"></i> Station Manager Login</h3>
+                        <p class="login-hint">Log in to manage your filling station.</p>
+                        <div class="form-group">
+                            <label for="loginEmail">Email</label>
+                            <input type="email" id="loginEmail" required placeholder="you@example.com" autocomplete="username">
+                        </div>
+                        <div class="form-group">
+                            <label for="loginPassword">Password</label>
+                            <input type="password" id="loginPassword" required placeholder="••••••••" autocomplete="current-password">
+                        </div>
+                        <button type="submit" class="btn btn-primary" id="loginBtn">
+                            <i class="fas fa-sign-in-alt"></i> Log In
+                        </button>
+                        <p class="login-error" id="loginError"></p>
+                    </form>
+
+                    <form id="signupForm" class="login-form" style="display:none;">
+                        <h3><i class="fas fa-user-plus"></i> Create Account</h3>
+                        <p class="login-hint">Register as a station manager to list your filling station.</p>
+                        <div class="form-group">
+                            <label for="signupName">Full Name</label>
+                            <input type="text" id="signupName" required placeholder="John Doe" autocomplete="name">
+                        </div>
+                        <div class="form-group">
+                            <label for="signupEmail">Email</label>
+                            <input type="email" id="signupEmail" required placeholder="you@example.com" autocomplete="email">
+                        </div>
+                        <div class="form-group">
+                            <label for="signupPassword">Password</label>
+                            <input type="password" id="signupPassword" required placeholder="Min 6 characters" minlength="6" autocomplete="new-password">
+                        </div>
+                        <button type="submit" class="btn btn-primary" id="signupBtn">
+                            <i class="fas fa-user-plus"></i> Create Account
+                        </button>
+                        <p class="login-error" id="signupError"></p>
+                    </form>
+                </div>
+
+                <!-- Logged-in panel: station list + add station -->
+                <div id="loggedInPanel" class="logged-in-panel" style="display:none;">
+                    <div class="logged-in-header">
+                        <p class="logged-in-text">Signed in as <strong id="loggedInName"></strong></p>
+                        <button type="button" class="btn btn-outline btn-sm" id="logoutBtn">
+                            <i class="fas fa-sign-out-alt"></i> Log Out
+                        </button>
+                    </div>
+
+                    <div id="myStationsSection">
+                        <h4 class="section-subtitle"><i class="fas fa-gas-pump"></i> My Stations</h4>
+                        <div id="myStationsList" class="my-stations-list"></div>
+
+                        <button type="button" class="btn btn-accent" id="addStationToggle">
+                            <i class="fas fa-plus"></i> Add New Station
+                        </button>
+
+                        <form id="addStationForm" class="add-station-form" style="display:none;">
+                            <h4 class="section-subtitle"><i class="fas fa-map-marker-alt"></i> New Station Details</h4>
+                            <div class="form-group">
+                                <label for="newStationName">Station Name</label>
+                                <input type="text" id="newStationName" required placeholder="e.g. TotalEnergies Warri">
+                            </div>
+                            <div class="form-group">
+                                <label for="newStationAddress">Address</label>
+                                <input type="text" id="newStationAddress" required placeholder="e.g. NPA Expressway, Warri">
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="newStationLat">Latitude</label>
+                                    <input type="number" id="newStationLat" step="any" required placeholder="5.5167">
+                                </div>
+                                <div class="form-group">
+                                    <label for="newStationLng">Longitude</label>
+                                    <input type="number" id="newStationLng" step="any" required placeholder="5.7500">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="newStationContact">Contact Phone</label>
+                                <input type="tel" id="newStationContact" placeholder="+234 800 ...">
+                            </div>
+                            <div class="form-group">
+                                <label for="newStationHours">Opening Hours</label>
+                                <input type="text" id="newStationHours" placeholder="e.g. Mon-Sun: 6AM - 10PM">
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="newPmsPrice">PMS Price (₦)</label>
+                                    <input type="number" id="newPmsPrice" min="0" step="1" placeholder="620">
+                                </div>
+                                <div class="form-group">
+                                    <label for="newAgoPrice">AGO Price (₦)</label>
+                                    <input type="number" id="newAgoPrice" min="0" step="1" placeholder="780">
+                                </div>
+                                <div class="form-group">
+                                    <label for="newDpkPrice">DPK Price (₦)</label>
+                                    <input type="number" id="newDpkPrice" min="0" step="1" placeholder="850">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary" id="addStationBtn">
+                                <i class="fas fa-save"></i> Save Station
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <p>&copy; 2024 PetroPulse. Smart Fuel Price & Station Finder for Nigerian Motorists</p>
+            <div class="footer-icons">
+                <a href="#" aria-label="Twitter"><i class="fab fa-twitter"></i></a>
+                <a href="#" aria-label="Facebook"><i class="fab fa-facebook"></i></a>
+                <a href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+                <a href="#" aria-label="LinkedIn"><i class="fab fa-linkedin"></i></a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Station Detail Modal -->
+    <div class="modal-overlay" id="stationModal">
+        <div class="modal" role="dialog" aria-labelledby="modalTitle">
+            <div class="modal-header">
+                <h2 id="modalTitle">Station Details</h2>
+                <button class="modal-close" id="modalClose" aria-label="Close modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <!-- Modal content will be dynamically inserted -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        // ============================================
+        // SAMPLE STATION DATA
+        // ============================================
+        const defaultStations = [
+            {
+                id: 1,
+                name: "NNPC Mega Station - Warri",
+                address: "NPA Expressway, Warri, Delta State",
+                coordinates: [5.5167, 5.7500],
+                contact: "+234 800 NNPC",
+                prices: { PMS: 620, AGO: 780, DPK: 850 },
+                availability: { PMS: true, AGO: true, DPK: true },
+                openingHours: "24/7",
+                lastUpdated: new Date().toISOString()
+            },
+            {
+                id: 2,
+                name: "TotalEnergies - Effurun",
+                address: "Effurun-Sapele Road, Effurun, Delta State",
+                coordinates: [5.5935, 5.7483],
+                contact: "+234 1 271 2600",
+                prices: { PMS: 628, AGO: 790, DPK: 860 },
+                availability: { PMS: true, AGO: false, DPK: true },
+                openingHours: "7:00 AM - 9:00 PM",
+                lastUpdated: new Date().toISOString()
+            },
+            {
+                id: 3,
+                name: "MRS Oil - Warri",
+                address: "Airport Road, Warri, Delta State",
+                coordinates: [5.5300, 5.7600],
+                contact: "+234 800 MRS OIL",
+                prices: { PMS: 615, AGO: 770, DPK: 840 },
+                availability: { PMS: true, AGO: true, DPK: false },
+                openingHours: "6:00 AM - 10:00 PM",
+                lastUpdated: new Date().toISOString()
+            },
+            {
+                id: 4,
+                name: "ConOil - DSC Roundabout",
+                address: "DSC Roundabout, Warri, Delta State",
+                coordinates: [5.5210, 5.7350],
+                contact: "+234 1 886 4321",
+                prices: { PMS: 625, AGO: 785, DPK: 855 },
+                availability: { PMS: true, AGO: true, DPK: true },
+                openingHours: "6:00 AM - 8:00 PM",
+                lastUpdated: new Date().toISOString()
+            },
+            {
+                id: 5,
+                name: "Oando - Jakpa Road",
+                address: "Jakpa Road, Warri, Delta State",
+                coordinates: [5.5400, 5.7550],
+                contact: "+234 1 775 3210",
+                prices: { PMS: 630, AGO: 795, DPK: 865 },
+                availability: { PMS: false, AGO: true, DPK: true },
+                openingHours: "7:00 AM - 6:00 PM",
+                lastUpdated: new Date().toISOString()
+            },
+            {
+                id: 6,
+                name: "Eterna - Uvwie",
+                address: "Enerhen Road, Uvwie, Delta State",
+                coordinates: [5.5600, 5.7700],
+                contact: "+234 800 ETERNA",
+                prices: { PMS: 618, AGO: 775, DPK: 845 },
+                availability: { PMS: true, AGO: false, DPK: true },
+                openingHours: "6:00 AM - 9:00 PM",
+                lastUpdated: new Date().toISOString()
+            }
+        ];
+
+        // ============================================
+        // API CONFIGURATION
+        // ============================================
+        // Base URL of the PetroPulse backend API. Change this to your deployed
+        // backend URL before going live. You can also override it at runtime
+        // with a query string, e.g. index.html?api=https://your-api.com
+        const API_BASE_URL = new URLSearchParams(location.search).get('api')
+            || 'https://petrolpulse-alpha.vercel.app/';
+
+        // Persisted operator session (set after a successful login).
+        let authToken = localStorage.getItem('petropulse_token') || null;
+        let authOperator = null;
+        try {
+            authOperator = JSON.parse(localStorage.getItem('petropulse_operator') || 'null');
+        } catch (e) {
+            authOperator = null;
+        }
+
+        function apiUrl(path) {
+            return API_BASE_URL.replace(/\/$/, '') + path;
+        }
+
+        function authHeaders() {
+            const headers = { 'Content-Type': 'application/json' };
+            if (authToken) headers['Authorization'] = 'Bearer ' + authToken;
+            return headers;
+        }
+
+        // Map a backend station record to the shape this frontend expects
+        // (backend uses { lat, lng } objects and string ids; the UI expects a
+        // [lat, lng] array and treats ids as strings everywhere).
+        function normalizeStation(s) {
+            return {
+                id: s.id,
+                name: s.name,
+                address: s.address,
+                coordinates: [s.coordinates.lat, s.coordinates.lng],
+                contact: s.contact,
+                prices: s.prices || { PMS: null, AGO: null, DPK: null },
+                availability: s.availability || { PMS: true, AGO: true, DPK: true },
+                openingHours: s.openingHours,
+                lastUpdated: s.lastUpdated
+            };
+        }
+
+        // ============================================
+        // APPLICATION STATE
+        // ============================================
+        let stations = [];
+        let userLocation = [5.5167, 5.7500]; // Default: Warri, Delta State
+        let selectedFuelType = 'all';
+        let searchQuery = '';
+        let sortBy = 'distance';
+        let searchRadius = 10; // km
+        let map = null;
+        let markers = [];
+        let userMarker = null;
+        let selectedStationId = null;
+
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+        document.addEventListener('DOMContentLoaded', () => {
+            // Show loading screen
+            const loadingScreen = document.getElementById('loadingScreen');
+            const mapLoadingOverlay = document.getElementById('mapLoadingOverlay');
+            
+            // Show map loading overlay
+            if (mapLoadingOverlay) {
+                mapLoadingOverlay.classList.remove('hidden');
+            }
+            
+            // Simulate loading delay for better UX
+            setTimeout(async () => {
+                await fetchStations();
+                initializeMap();
+                setupEventListeners();
+                renderStations();
+                updateStationSelects();
+                showLoggedIn();
+
+                // Hide loading screen with fade animation
+                if (loadingScreen) {
+                    loadingScreen.classList.add('hidden');
+                }
+
+                // Hide map loading overlay after map tiles load
+                setTimeout(() => {
+                    if (mapLoadingOverlay) {
+                        mapLoadingOverlay.classList.add('hidden');
+                    }
+                }, 1000);
+            }, 1500);
+        });
+
+        // ============================================
+        // LOCAL STORAGE
+        // ============================================
+        // Fetch live stations from the backend API. Falls back to the bundled
+        // sample data if the server is unreachable.
+        async function fetchStations() {
+            try {
+                const res = await fetch(apiUrl('/api/stations'), {
+                    headers: authHeaders()
+                });
+                if (!res.ok) throw new Error('Server returned ' + res.status);
+                const data = await res.json();
+                const list = (data.stations || []).map(normalizeStation);
+                if (list.length === 0) throw new Error('No stations returned');
+                stations = list;
+                saveStations();
+            } catch (err) {
+                console.error('Station fetch failed, using offline sample data:', err);
+                showToast('Could not reach the server — showing sample data.', 'error');
+                stations = [...defaultStations];
+            }
+        }
+
+        function saveStations() {
+            localStorage.setItem('petropulse_stations', JSON.stringify(stations));
+        }
+
+        // ============================================
+        // MAP INITIALIZATION
+        // ============================================
+        function initializeMap() {
+            // Initialize Leaflet map
+            map = L.map('map').setView(userLocation, 13);
+
+            // Add OpenStreetMap tiles
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 19
+            }).addTo(map);
+
+            // Add user location marker
+            const userIcon = L.divIcon({
+                className: 'user-location-marker',
+                html: '<div style="background: #3498db; width: 20px; height: 20px; border-radius: 50%; border: 4px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.3);"></div>',
+                iconSize: [20, 20],
+                iconAnchor: [10, 10]
+            });
+
+            userMarker = L.marker(userLocation, { icon: userIcon })
+                .addTo(map)
+                .bindPopup('<strong>Your Location</strong>');
+
+            // Add station markers
+            updateMapMarkers();
+        }
+
+        function updateMapMarkers() {
+            // Clear existing markers
+            markers.forEach(marker => map.removeLayer(marker));
+            markers = [];
+
+            // Filter stations based on radius
+            const filteredStations = getFilteredStations();
+
+            // Add markers for filtered stations
+            filteredStations.forEach(station => {
+                const availability = station.availability;
+                const hasStock = Object.values(availability).some(v => v);
+                
+                // Color based on availability
+                const markerColor = hasStock ? '#27ae60' : '#e74c3c';
+                
+                const icon = L.divIcon({
+                    className: 'station-marker',
+                    html: `<div style="
+                        background: ${markerColor};
+                        width: 30px;
+                        height: 30px;
+                        border-radius: 50% 50% 50% 0;
+                        transform: rotate(-45deg);
+                        border: 3px solid white;
+                        box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+                    "></div>`,
+                    iconSize: [30, 30],
+                    iconAnchor: [15, 30],
+                    popupAnchor: [0, -30]
+                });
+
+                const marker = L.marker(station.coordinates, { icon })
+                    .addTo(map)
+                    .bindPopup(createPopupContent(station));
+
+                marker.on('click', () => {
+                    openStationModal(station.id);
+                });
+
+                markers.push(marker);
+            });
+        }
+
+        function createPopupContent(station) {
+            return `
+                <div class="popup-station-name">${station.name}</div>
+                <div class="popup-price">
+                    <span>PMS:</span>
+                    <strong>₦${station.prices.PMS}</strong>
+                </div>
+                <div class="popup-price">
+                    <span>AGO:</span>
+                    <strong>₦${station.prices.AGO}</strong>
+                </div>
+                <div class="popup-price">
+                    <span>DPK:</span>
+                    <strong>₦${station.prices.DPK}</strong>
+                </div>
+            `;
+        }
+
+        // ============================================
+        // FILTERING & SORTING
+        // ============================================
+        function getFilteredStations() {
+            let filtered = [...stations];
+
+            // Filter by fuel type
+            if (selectedFuelType !== 'all') {
+                filtered = filtered.filter(station => 
+                    station.availability[selectedFuelType]
+                );
+            }
+
+            // Filter by search query
+            if (searchQuery) {
+                const query = searchQuery.toLowerCase();
+                filtered = filtered.filter(station =>
+                    station.name.toLowerCase().includes(query) ||
+                    station.address.toLowerCase().includes(query)
+                );
+            }
+
+            // Filter by radius
+            filtered = filtered.filter(station => {
+                const distance = calculateDistance(userLocation, station.coordinates);
+                return distance <= searchRadius;
+            });
+
+            // Sort
+            filtered = sortStations(filtered);
+
+            return filtered;
+        }
+
+        function sortStations(stationsToSort) {
+            const sorted = [...stationsToSort];
+
+            switch(sortBy) {
+                case 'distance':
+                    sorted.sort((a, b) => {
+                        const distA = calculateDistance(userLocation, a.coordinates);
+                        const distB = calculateDistance(userLocation, b.coordinates);
+                        return distA - distB;
+                    });
+                    break;
+                case 'price-asc':
+                    sorted.sort((a, b) => {
+                        const avgPriceA = getAveragePrice(a);
+                        const avgPriceB = getAveragePrice(b);
+                        return avgPriceA - avgPriceB;
+                    });
+                    break;
+                case 'price-desc':
+                    sorted.sort((a, b) => {
+                        const avgPriceA = getAveragePrice(a);
+                        const avgPriceB = getAveragePrice(b);
+                        return avgPriceB - avgPriceA;
+                    });
+                    break;
+                case 'name':
+                    sorted.sort((a, b) => a.name.localeCompare(b.name));
+                    break;
+            }
+
+            return sorted;
+        }
+
+        function getAveragePrice(station) {
+            const prices = Object.values(station.prices);
+            return prices.reduce((a, b) => a + b, 0) / prices.length;
+        }
+
+        // ============================================
+        // DISTANCE CALCULATION (Haversine Formula)
+        // ============================================
+        function calculateDistance(coord1, coord2) {
+            const R = 6371; // Earth's radius in km
+            const dLat = toRad(coord2[0] - coord1[0]);
+            const dLon = toRad(coord2[1] - coord1[1]);
+            const lat1 = toRad(coord1[0]);
+            const lat2 = toRad(coord2[0]);
+
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                      Math.sin(dLon/2) * Math.sin(dLon/2) * Math.cos(lat1) * Math.cos(lat2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            const d = R * c;
+
+            return d;
+        }
+
+        function toRad(deg) {
+            return deg * (Math.PI/180);
+        }
+
+        // ============================================
+        // SKELETON LOADERS
+        // ============================================
+        function renderSkeletonLoaders() {
+            const stationList = document.getElementById('stationList');
+            const skeletonCount = 3; // Show 3 skeleton cards
+            
+            stationList.innerHTML = Array(skeletonCount).fill(0).map(() => `
+                <div class="skeleton-card">
+                    <div class="skeleton-header">
+                        <div style="flex: 1;">
+                            <div class="skeleton skeleton-title"></div>
+                            <div class="skeleton skeleton-text"></div>
+                        </div>
+                        <div class="skeleton skeleton-badge"></div>
+                    </div>
+                    <div class="skeleton-prices">
+                        <div class="skeleton skeleton-price"></div>
+                        <div class="skeleton skeleton-price"></div>
+                        <div class="skeleton skeleton-price"></div>
+                    </div>
+                    <div class="skeleton-actions">
+                        <div class="skeleton skeleton-button"></div>
+                        <div class="skeleton skeleton-button"></div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ============================================
+        // RENDER STATIONS
+        // ============================================
+        function renderStations() {
+            const stationList = document.getElementById('stationList');
+            const filteredStations = getFilteredStations();
+
+            if (filteredStations.length === 0) {
+                stationList.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-gas-pump"></i>
+                        <h3>No stations found</h3>
+                        <p>Try adjusting your filters or increasing the search radius</p>
+                    </div>
+                `;
+                return;
+            }
+
+            stationList.innerHTML = filteredStations.map(station => {
+                const distance = calculateDistance(userLocation, station.coordinates);
+                const isSelected = station.id === selectedStationId;
+
+                return `
+                    <div class="station-card ${isSelected ? 'active' : ''}" 
+                         data-station-id="${station.id}"
+                         role="button"
+                         tabindex="0"
+                         aria-label="${station.name}, ${distance.toFixed(1)} km away">
+                        <div class="station-card-header">
+                            <div>
+                                <div class="station-name">${station.name}</div>
+                                <div class="station-address">
+                                    <i class="fas fa-map-marker-alt"></i>
+                                    ${station.address}
+                                </div>
+                            </div>
+                            <div class="distance-badge">
+                                <i class="fas fa-location-arrow"></i>
+                                ${distance.toFixed(1)} km
+                            </div>
+                        </div>
+                        <div class="station-prices">
+                            <div class="price-item">
+                                <div class="price-label">PMS</div>
+                                <div class="price-value">₦${station.prices.PMS}</div>
+                            </div>
+                            <div class="price-item">
+                                <div class="price-label">AGO</div>
+                                <div class="price-value">₦${station.prices.AGO}</div>
+                            </div>
+                            <div class="price-item">
+                                <div class="price-label">DPK</div>
+                                <div class="price-value">₦${station.prices.DPK}</div>
+                            </div>
+                        </div>
+                        <div class="availability-status">
+                            ${renderAvailabilityBadge('PMS', station.availability.PMS)}
+                            ${renderAvailabilityBadge('AGO', station.availability.AGO)}
+                            ${renderAvailabilityBadge('DPK', station.availability.DPK)}
+                        </div>
+                        <div class="station-actions">
+                            <button class="btn btn-primary" onclick="event.stopPropagation(); openStationModal('${station.id}')">
+                                <i class="fas fa-info-circle"></i> Details
+                            </button>
+                            <button class="btn btn-accent" onclick="event.stopPropagation(); navigateToStation('${station.id}')">
+                                <i class="fas fa-directions"></i> Navigate
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Add click handlers to cards
+            document.querySelectorAll('.station-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    const stationId = card.dataset.stationId;
+                    selectStation(stationId);
+                });
+            });
+        }
+
+        function renderAvailabilityBadge(fuelType, isAvailable) {
+            const status = isAvailable ? 'in-stock' : 'out-of-stock';
+            const icon = isAvailable ? 'fa-check-circle' : 'fa-times-circle';
+            const text = isAvailable ? 'In Stock' : 'Out of Stock';
+            
+            return `
+                <span class="status-badge ${status}">
+                    <i class="fas ${icon}"></i>
+                    ${fuelType}: ${text}
+                </span>
+            `;
+        }
+
+        // ============================================
+        // STATION SELECTION & MODAL
+        // ============================================
+        function selectStation(stationId) {
+            selectedStationId = stationId;
+            const station = stations.find(s => s.id === stationId);
+            
+            if (station) {
+                // Update UI
+                document.querySelectorAll('.station-card').forEach(card => {
+                    card.classList.remove('active');
+                    if (card.dataset.stationId === stationId) {
+                        card.classList.add('active');
+                    }
+                });
+
+                // Center map on station
+                map.setView(station.coordinates, 15);
+
+                // Open popup
+                markers.forEach(marker => {
+                    const latLng = marker.getLatLng();
+                    if (latLng.lat === station.coordinates[0] && latLng.lng === station.coordinates[1]) {
+                        marker.openPopup();
+                    }
+                });
+            }
+        }
+
+        function openStationModal(stationId) {
+            const station = stations.find(s => s.id === stationId);
+            if (!station) return;
+
+            const distance = calculateDistance(userLocation, station.coordinates);
+            const modal = document.getElementById('stationModal');
+            const modalBody = document.getElementById('modalBody');
+            const modalTitle = document.getElementById('modalTitle');
+
+            modalTitle.textContent = station.name;
+
+            modalBody.innerHTML = `
+                <div class="modal-section">
+                    <h3><i class="fas fa-info-circle"></i> Station Information</h3>
+                    <div class="info-row">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <div class="info-row-content">
+                            <div class="info-row-label">Address</div>
+                            <div class="info-row-value">${station.address}</div>
+                        </div>
+                    </div>
+                    <div class="info-row">
+                        <i class="fas fa-phone"></i>
+                        <div class="info-row-content">
+                            <div class="info-row-label">Contact</div>
+                            <div class="info-row-value">${station.contact}</div>
+                        </div>
+                    </div>
+                    <div class="info-row">
+                        <i class="fas fa-clock"></i>
+                        <div class="info-row-content">
+                            <div class="info-row-label">Opening Hours</div>
+                            <div class="info-row-value">${station.openingHours}</div>
+                        </div>
+                    </div>
+                    <div class="info-row">
+                        <i class="fas fa-location-arrow"></i>
+                        <div class="info-row-content">
+                            <div class="info-row-label">Distance from You</div>
+                            <div class="info-row-value">${distance.toFixed(1)} km</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-section">
+                    <h3><i class="fas fa-tag"></i> Current Prices</h3>
+                    <div class="modal-prices">
+                        <div class="modal-price-card">
+                            <div class="modal-price-label">PMS</div>
+                            <div class="modal-price-value">₦${station.prices.PMS}</div>
+                        </div>
+                        <div class="modal-price-card">
+                            <div class="modal-price-label">AGO</div>
+                            <div class="modal-price-value">₦${station.prices.AGO}</div>
+                        </div>
+                        <div class="modal-price-card">
+                            <div class="modal-price-label">DPK</div>
+                            <div class="modal-price-value">₦${station.prices.DPK}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-section">
+                    <h3><i class="fas fa-boxes"></i> Availability Status</h3>
+                    <div class="modal-availability">
+                        <div class="modal-availability-item">
+                            <span class="modal-availability-label">PMS</span>
+                            <span class="status-badge ${station.availability.PMS ? 'in-stock' : 'out-of-stock'}">
+                                <i class="fas ${station.availability.PMS ? 'fa-check-circle' : 'fa-times-circle'}"></i>
+                                ${station.availability.PMS ? 'In Stock' : 'Out of Stock'}
+                            </span>
+                        </div>
+                        <div class="modal-availability-item">
+                            <span class="modal-availability-label">AGO</span>
+                            <span class="status-badge ${station.availability.AGO ? 'in-stock' : 'out-of-stock'}">
+                                <i class="fas ${station.availability.AGO ? 'fa-check-circle' : 'fa-times-circle'}"></i>
+                                ${station.availability.AGO ? 'In Stock' : 'Out of Stock'}
+                            </span>
+                        </div>
+                        <div class="modal-availability-item">
+                            <span class="modal-availability-label">DPK</span>
+                            <span class="status-badge ${station.availability.DPK ? 'in-stock' : 'out-of-stock'}">
+                                <i class="fas ${station.availability.DPK ? 'fa-check-circle' : 'fa-times-circle'}"></i>
+                                ${station.availability.DPK ? 'In Stock' : 'Out of Stock'}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button class="btn btn-accent" onclick="navigateToStation('${station.id}'); closeModal();">
+                        <i class="fas fa-directions"></i> Get Directions
+                    </button>
+                    <button class="btn btn-outline" onclick="closeModal()">
+                        <i class="fas fa-times"></i> Close
+                    </button>
+                </div>
+            `;
+
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('stationModal');
+            modal.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        // ============================================
+        // NAVIGATION
+        // ============================================
+        function navigateToStation(stationId) {
+            const station = stations.find(s => s.id === stationId);
+            if (station) {
+                const distance = calculateDistance(userLocation, station.coordinates);
+                alert(`Navigating to ${station.name}\n\nAddress: ${station.address}\nDistance: ${distance.toFixed(1)} km\n\n(This would open Google Maps or similar navigation app in a production environment)`);
+            }
+        }
+
+        // ============================================
+        // EVENT LISTENERS
+        // ============================================
+        function setupEventListeners() {
+            // Fuel type selector
+            document.querySelectorAll('.fuel-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.fuel-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    selectedFuelType = btn.dataset.fuel;
+                    renderStations();
+                    updateMapMarkers();
+                });
+            });
+
+            // Location button
+            document.getElementById('locationBtn').addEventListener('click', getCurrentLocation);
+
+            // Search input
+            document.getElementById('searchInput').addEventListener('input', (e) => {
+                searchQuery = e.target.value;
+                renderStations();
+                updateMapMarkers();
+            });
+
+            // Sort select
+            document.getElementById('sortSelect').addEventListener('change', (e) => {
+                sortBy = e.target.value;
+                renderStations();
+            });
+
+            // Radius input
+            document.getElementById('radiusInput').addEventListener('change', (e) => {
+                searchRadius = parseInt(e.target.value);
+                renderStations();
+                updateMapMarkers();
+            });
+
+            // Modal close
+            document.getElementById('modalClose').addEventListener('click', closeModal);
+            document.getElementById('stationModal').addEventListener('click', (e) => {
+                if (e.target === document.getElementById('stationModal')) {
+                    closeModal();
+                }
+            });
+
+            // Management tabs
+            document.querySelectorAll('.management-tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    document.querySelectorAll('.management-tab').forEach(t => t.classList.remove('active'));
+                    document.querySelectorAll('.management-content').forEach(c => c.classList.remove('active'));
+                    
+                    tab.classList.add('active');
+                    document.getElementById(tab.dataset.tab + 'Tab').classList.add('active');
+                });
+            });
+
+            // Price update form
+            document.getElementById('priceUpdateForm').addEventListener('submit', handlePriceUpdate);
+
+            // Availability form
+            document.getElementById('availabilityForm').addEventListener('submit', handleAvailabilityUpdate);
+
+            // Login / logout
+            document.getElementById('loginForm').addEventListener('submit', handleLogin);
+            document.getElementById('logoutBtn').addEventListener('click', handleLogout);
+
+            // Signup
+            document.getElementById('signupForm').addEventListener('submit', handleSignup);
+
+            // Auth toggle
+            document.getElementById('showLoginBtn').addEventListener('click', () => toggleAuthForm(false));
+            document.getElementById('showSignupBtn').addEventListener('click', () => toggleAuthForm(true));
+
+            // Add station toggle
+            document.getElementById('addStationToggle').addEventListener('click', () => {
+                const form = document.getElementById('addStationForm');
+                form.style.display = form.style.display === 'none' ? 'block' : 'none';
+            });
+
+            // Add station form
+            document.getElementById('addStationForm').addEventListener('submit', handleAddStation);
+
+            // Toggle switches
+            document.querySelectorAll('.toggle-switch').forEach(toggle => {
+                toggle.addEventListener('click', () => {
+                    toggle.classList.toggle('active');
+                    const isActive = toggle.classList.contains('active');
+                    toggle.setAttribute('aria-checked', isActive);
+                });
+
+                toggle.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        toggle.click();
+                    }
+                });
+            });
+
+            // Station selects
+            document.getElementById('stationSelect').addEventListener('change', (e) => {
+                if (e.target.value) {
+                    const station = stations.find(s => s.id === e.target.value);
+                    if (station) {
+                        document.getElementById('pmsPrice').value = station.prices.PMS;
+                        document.getElementById('agoPrice').value = station.prices.AGO;
+                        document.getElementById('dpkPrice').value = station.prices.DPK;
+                    }
+                }
+            });
+
+            document.getElementById('availabilityStation').addEventListener('change', (e) => {
+                if (e.target.value) {
+                    const station = stations.find(s => s.id === e.target.value);
+                    if (station) {
+                        document.getElementById('pmsToggle').classList.toggle('active', station.availability.PMS);
+                        document.getElementById('agoToggle').classList.toggle('active', station.availability.AGO);
+                        document.getElementById('dpkToggle').classList.toggle('active', station.availability.DPK);
+                    }
+                }
+            });
+
+            // Keyboard shortcuts
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeModal();
+                }
+            });
+        }
+
+        // ============================================
+        // GEOLOCATION
+        // ============================================
+        function getCurrentLocation() {
+            const locationBtn = document.getElementById('locationBtn');
+            locationBtn.classList.add('loading');
+            locationBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Locating...</span>';
+
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        userLocation = [position.coords.latitude, position.coords.longitude];
+                        
+                        // Update user marker
+                        userMarker.setLatLng(userLocation);
+                        map.setView(userLocation, 13);
+
+                        // Reset button
+                        locationBtn.classList.remove('loading');
+                        locationBtn.innerHTML = '<i class="fas fa-location-crosshairs"></i> <span>My Location</span>';
+
+                        // Re-render stations
+                        renderStations();
+                        updateMapMarkers();
+
+                        showToast('Location updated successfully!', 'success');
+                    },
+                    (error) => {
+                        console.error('Geolocation error:', error);
+                        locationBtn.classList.remove('loading');
+                        locationBtn.innerHTML = '<i class="fas fa-location-crosshairs"></i> <span>My Location</span>';
+                        
+                        let errorMessage = 'Unable to get your location. ';
+                        switch(error.code) {
+                            case error.PERMISSION_DENIED:
+                                errorMessage += 'Please enable location permissions.';
+                                break;
+                            case error.POSITION_UNAVAILABLE:
+                                errorMessage += 'Location information unavailable.';
+                                break;
+                            case error.TIMEOUT:
+                                errorMessage += 'Location request timed out.';
+                                break;
+                        }
+                        
+                        showToast(errorMessage, 'error');
+                    },
+                    {
+                        enableHighAccuracy: true,
+                        timeout: 10000,
+                        maximumAge: 300000
+                    }
+                );
+            } else {
+                locationBtn.classList.remove('loading');
+                locationBtn.innerHTML = '<i class="fas fa-location-crosshairs"></i> <span>My Location</span>';
+                showToast('Geolocation is not supported by your browser', 'error');
+            }
+        }
+
+        // ============================================
+        // MANAGEMENT FORMS
+        // ============================================
+        async function handlePriceUpdate(e) {
+            e.preventDefault();
+
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
+
+            if (!authToken) {
+                showToast('Please log in first (My Station tab).', 'error');
+                return;
+            }
+
+            const stationId = document.getElementById('stationSelect').value;
+            const station = stations.find(s => s.id === stationId);
+
+            if (!station) {
+                showToast('Please select a station', 'error');
+                return;
+            }
+
+            const pms = parseInt(document.getElementById('pmsPrice').value);
+            const ago = parseInt(document.getElementById('agoPrice').value);
+            const dpk = parseInt(document.getElementById('dpkPrice').value);
+
+            submitBtn.classList.add('loading');
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Updating...';
+
+            try {
+                const res = await fetch(apiUrl('/api/stations/' + stationId + '/prices'), {
+                    method: 'PATCH',
+                    headers: authHeaders(),
+                    body: JSON.stringify({ PMS: pms, AGO: ago, DPK: dpk })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Update failed');
+
+                if (data.prices) {
+                    station.prices = {
+                        PMS: data.prices.PMS,
+                        AGO: data.prices.AGO,
+                        DPK: data.prices.DPK
+                    };
+                    station.lastUpdated = data.prices.updatedAt || new Date().toISOString();
+                }
+
+                saveStations();
+                renderStations();
+                updateMapMarkers();
+
+                showToast('Prices updated for ' + station.name, 'success');
+                e.target.reset();
+            } catch (err) {
+                showToast(err.message || 'Failed to update prices', 'error');
+            } finally {
+                submitBtn.classList.remove('loading');
+                submitBtn.innerHTML = originalText;
+            }
+        }
+
+        async function handleAvailabilityUpdate(e) {
+            e.preventDefault();
+
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
+
+            if (!authToken) {
+                showToast('Please log in first (My Station tab).', 'error');
+                return;
+            }
+
+            const stationId = document.getElementById('availabilityStation').value;
+            const station = stations.find(s => s.id === stationId);
+
+            if (!station) {
+                showToast('Please select a station', 'error');
+                return;
+            }
+
+            const pms = document.getElementById('pmsToggle').classList.contains('active');
+            const ago = document.getElementById('agoToggle').classList.contains('active');
+            const dpk = document.getElementById('dpkToggle').classList.contains('active');
+
+            submitBtn.classList.add('loading');
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Updating...';
+
+            try {
+                const res = await fetch(apiUrl('/api/stations/' + stationId + '/availability'), {
+                    method: 'PATCH',
+                    headers: authHeaders(),
+                    body: JSON.stringify({ PMS: pms, AGO: ago, DPK: dpk })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Update failed');
+
+                if (data.availability) {
+                    station.availability = {
+                        PMS: data.availability.PMS,
+                        AGO: data.availability.AGO,
+                        DPK: data.availability.DPK
+                    };
+                    station.lastUpdated = data.availability.updatedAt || new Date().toISOString();
+                }
+
+                saveStations();
+                renderStations();
+                updateMapMarkers();
+
+                showToast('Availability updated for ' + station.name, 'success');
+            } catch (err) {
+                showToast(err.message || 'Failed to update availability', 'error');
+            } finally {
+                submitBtn.classList.remove('loading');
+                submitBtn.innerHTML = originalText;
+            }
+        }
+
+        // ============================================
+        // STATION SELECTS
+        // ============================================
+        function updateStationSelects() {
+            const selects = [
+                document.getElementById('stationSelect'),
+                document.getElementById('availabilityStation')
+            ];
+
+            selects.forEach(select => {
+                if (select) {
+                    select.innerHTML = '<option value="">Choose a station...</option>' +
+                        stations.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+                }
+            });
+        }
+
+        // ============================================
+        // AUTH (OPERATOR LOGIN / SIGNUP)
+        // ============================================
+        function showLoggedIn() {
+            const authSection = document.getElementById('authSection');
+            const panel = document.getElementById('loggedInPanel');
+            if (authToken && authOperator) {
+                authSection.style.display = 'none';
+                panel.style.display = 'block';
+                document.getElementById('loggedInName').textContent = authOperator.name || authOperator.email;
+                loadMyStations();
+            } else {
+                authSection.style.display = 'block';
+                panel.style.display = 'none';
+            }
+        }
+
+        function toggleAuthForm(showSignup) {
+            const loginForm = document.getElementById('loginForm');
+            const signupForm = document.getElementById('signupForm');
+            const showLoginBtn = document.getElementById('showLoginBtn');
+            const showSignupBtn = document.getElementById('showSignupBtn');
+            if (showSignup) {
+                loginForm.style.display = 'none';
+                signupForm.style.display = 'block';
+                showLoginBtn.classList.remove('active');
+                showSignupBtn.classList.add('active');
+            } else {
+                loginForm.style.display = 'block';
+                signupForm.style.display = 'none';
+                showLoginBtn.classList.add('active');
+                showSignupBtn.classList.remove('active');
+            }
+        }
+
+        async function handleSignup(e) {
+            e.preventDefault();
+            const btn = document.getElementById('signupBtn');
+            const errEl = document.getElementById('signupError');
+            errEl.textContent = '';
+
+            const name = document.getElementById('signupName').value;
+            const email = document.getElementById('signupEmail').value;
+            const password = document.getElementById('signupPassword').value;
+
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating account...';
+            btn.disabled = true;
+
+            try {
+                const res = await fetch(apiUrl('/api/register'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, password })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Signup failed');
+
+                authToken = data.token;
+                authOperator = data.operator;
+                localStorage.setItem('petropulse_token', authToken);
+                localStorage.setItem('petropulse_operator', JSON.stringify(authOperator));
+
+                showLoggedIn();
+                showToast('Account created! Welcome, ' + authOperator.name, 'success');
+            } catch (err) {
+                errEl.textContent = err.message || 'Signup failed';
+            } finally {
+                btn.innerHTML = '<i class="fas fa-user-plus"></i> Create Account';
+                btn.disabled = false;
+            }
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const btn = document.getElementById('loginBtn');
+            const errEl = document.getElementById('loginError');
+            errEl.textContent = '';
+
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Logging in...';
+            btn.disabled = true;
+
+            try {
+                const res = await fetch(apiUrl('/api/login'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Login failed');
+
+                authToken = data.token;
+                authOperator = data.operator;
+                localStorage.setItem('petropulse_token', authToken);
+                localStorage.setItem('petropulse_operator', JSON.stringify(authOperator));
+
+                showLoggedIn();
+                showToast('Welcome, ' + (authOperator.name || authOperator.email), 'success');
+            } catch (err) {
+                errEl.textContent = err.message || 'Login failed';
+            } finally {
+                btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Log In';
+                btn.disabled = false;
+            }
+        }
+
+        function handleLogout() {
+            authToken = null;
+            authOperator = null;
+            localStorage.removeItem('petropulse_token');
+            localStorage.removeItem('petropulse_operator');
+            showLoggedIn();
+            updateStationSelects();
+            showToast('Logged out', 'info');
+        }
+
+        // ============================================
+        // MY STATIONS (logged-in operator)
+        // ============================================
+        async function loadMyStations() {
+            if (!authToken) return;
+            const listEl = document.getElementById('myStationsList');
+            listEl.innerHTML = '<p style="color:var(--text-light);font-size:0.85rem;">Loading...</p>';
+
+            try {
+                const res = await fetch(apiUrl('/api/stations?mine=true'), {
+                    headers: authHeaders()
+                });
+                if (!res.ok) throw new Error('Failed to load stations');
+                const data = await res.json();
+                const myStations = data.stations || [];
+
+                if (myStations.length === 0) {
+                    listEl.innerHTML = '<p style="color:var(--text-light);font-size:0.85rem;">You have no stations yet. Add one below!</p>';
+                } else {
+                    listEl.innerHTML = myStations.map(s => `
+                        <div class="my-station-card">
+                            <div class="station-info">
+                                <span class="station-name">${s.name}</span>
+                                <span class="station-addr">${s.address}</span>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+
+                updateStationSelects();
+            } catch (err) {
+                listEl.innerHTML = '<p style="color:var(--danger);font-size:0.85rem;">Failed to load stations</p>';
+            }
+        }
+
+        async function handleAddStation(e) {
+            e.preventDefault();
+            const btn = document.getElementById('addStationBtn');
+            if (!authToken) {
+                showToast('Please log in first', 'error');
+                return;
+            }
+
+            const name = document.getElementById('newStationName').value;
+            const address = document.getElementById('newStationAddress').value;
+            const latitude = document.getElementById('newStationLat').value;
+            const longitude = document.getElementById('newStationLng').value;
+            const contact = document.getElementById('newStationContact').value;
+            const openingHours = document.getElementById('newStationHours').value;
+            const pmsPrice = document.getElementById('newPmsPrice').value;
+            const agoPrice = document.getElementById('newAgoPrice').value;
+            const dpkPrice = document.getElementById('newDpkPrice').value;
+
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+            btn.disabled = true;
+
+            try {
+                const res = await fetch(apiUrl('/api/stations'), {
+                    method: 'POST',
+                    headers: authHeaders(),
+                    body: JSON.stringify({
+                        name, address, latitude, longitude, contact, openingHours,
+                        prices: {
+                            PMS: pmsPrice ? parseFloat(pmsPrice) : undefined,
+                            AGO: agoPrice ? parseFloat(agoPrice) : undefined,
+                            DPK: dpkPrice ? parseFloat(dpkPrice) : undefined,
+                        }
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Failed to create station');
+
+                showToast('Station "' + name + '" created!', 'success');
+                document.getElementById('addStationForm').reset();
+                document.getElementById('addStationForm').style.display = 'none';
+
+                // Add the new station to the local stations array
+                const newStation = {
+                    id: data.station.id,
+                    name: data.station.name,
+                    address: data.station.address,
+                    coordinates: { lat: data.station.latitude, lng: data.station.longitude },
+                    contact: data.station.contact,
+                    prices: data.station.prices || { PMS: null, AGO: null, DPK: null },
+                    availability: data.station.availability || { PMS: true, AGO: true, DPK: true },
+                    openingHours: data.station.openingHours,
+                    lastUpdated: data.station.lastUpdated,
+                };
+                stations.push(newStation);
+                saveStations();
+                renderStations();
+                updateMapMarkers();
+                updateStationSelects();
+                loadMyStations();
+            } catch (err) {
+                showToast(err.message || 'Failed to create station', 'error');
+            } finally {
+                btn.innerHTML = '<i class="fas fa-save"></i> Save Station';
+                btn.disabled = false;
+            }
+        }
+
+        // ============================================
+        // TOAST NOTIFICATIONS
+        // ============================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            
+            const icon = type === 'success' ? 'fa-check-circle' : 
+                         type === 'error' ? 'fa-exclamation-circle' : 
+                         'fa-info-circle';
+            
+            toast.innerHTML = `
+                <i class="fas ${icon}"></i>
+                <span>${message}</span>
+            `;
+
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.animation = 'slideInRight 0.3s ease reverse';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // ============================================
+        // EXPOSE FUNCTIONS TO GLOBAL SCOPE
+        // ============================================
+        window.openStationModal = openStationModal;
+        window.navigateToStation = navigateToStation;
+        window.closeModal = closeModal;
+    </script>
+</body>
+</html>

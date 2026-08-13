@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test PetroPulse API</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        button { margin: 5px; padding: 10px 20px; cursor: pointer; background: #0070f3; color: white; border: none; border-radius: 5px; }
+        button:hover { background: #0051a8; }
+        #result { 
+            margin-top: 20px; 
+            padding: 20px; 
+            background: #f5f5f5; 
+            border-radius: 8px;
+            white-space: pre-wrap;
+            font-family: monospace;
+            max-height: 600px;
+            overflow: auto;
+        }
+        .status { margin-top: 10px; padding: 10px; border-radius: 5px; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+    <h1>🚀 PetroPulse API Test</h1>
+    <div>
+        <button onclick="getStations()">📡 Get All Stations</button>
+        <button onclick="getNearbyStations()">📍 Get Nearby Stations</button>
+        <button onclick="getStationById()">🏪 Get Single Station</button>
+        <button onclick="clearResult()">🗑️ Clear</button>
+    </div>
+    <div id="status"></div>
+    <div id="result">Click a button to test the API...</div>
+
+    <script>
+        const API_BASE = 'https://petrolpulse-alpha.vercel.app/api';
+        const STATION_ID = 'your-station-id-here'; // Replace with actual ID
+        
+        async function getStations() {
+            try {
+                showStatus('Fetching all stations...', 'info');
+                const response = await fetch(`${API_BASE}/stations`);
+                const data = await response.json();
+                displayResult(data);
+                showStatus(`✅ Success! Found ${data.total || data.stations?.length || 0} stations`, 'success');
+            } catch (error) {
+                showStatus('❌ Error: ' + error.message, 'error');
+            }
+        }
+
+        async function getNearbyStations() {
+            try {
+                showStatus('Fetching nearby stations...', 'info');
+                const response = await fetch(`${API_BASE}/stations?lat=5.5167&lng=5.7500&radius=10`);
+                const data = await response.json();
+                displayResult(data);
+                showStatus(`✅ Success! Found ${data.total || data.stations?.length || 0} nearby stations`, 'success');
+            } catch (error) {
+                showStatus('❌ Error: ' + error.message, 'error');
+            }
+        }
+
+        async function getStationById() {
+            try {
+                const id = prompt('Enter station ID:', STATION_ID);
+                if (!id) return;
+                showStatus('Fetching station...', 'info');
+                const response = await fetch(`${API_BASE}/stations/${id}`);
+                const data = await response.json();
+                displayResult(data);
+                showStatus('✅ Station found!', 'success');
+            } catch (error) {
+                showStatus('❌ Error: ' + error.message, 'error');
+            }
+        }
+
+        function displayResult(data) {
+            document.getElementById('result').textContent = JSON.stringify(data, null, 2);
+        }
+
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = 'status ' + type;
+        }
+
+        function clearResult() {
+            document.getElementById('result').textContent = 'Ready to test...';
+            document.getElementById('status').textContent = '';
+            document.getElementById('status').className = 'status';
+        }
+
+        // Auto-test on load
+        window.onload = function() {
+            setTimeout(getStations, 1000);
+        };
+    </script>
+</body>
+</html>
